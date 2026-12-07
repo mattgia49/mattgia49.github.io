@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Blackjack Strategy Trainer</title>
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/css/bootstrap.min.css">
+    <link rel="stylesheet" href="../styles/bjstyle.css">
+</head>
+
+<body>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/js/bootstrap.min.js"></script>
+
+    <script>
+        $(function () {
+            $("#navbar").load("../assets/navbarTab.html");
+        });
+    </script>
+    <nav id="navbar"></nav>
+    <main>
+        <div class="top">
+            <h1>Blackjack Strategy Trainer</h1><button class="btn" id="reset">Reset score</button>
+        </div>
+        <p class="sub">Practice the exact decisions shown on your strategy chart. Choose what you would do before
+            revealing the answer.</p>
+        <section class="panel">
+            <div class="stats">
+                <div class="stat"><b id="asked">0</b><span>Hands answered</span></div>
+                <div class="stat"><b id="correct">0</b><span>Correct</span></div>
+                <div class="stat"><b id="percent">—</b><span>Accuracy</span></div>
+                <div class="stat"><b id="streak">0</b><span>Current streak</span></div>
+            </div>
+        </section>
+        <section class="panel">
+            <div class="row"><strong id="kind">Your hand</strong><label class="note">Question type:
+                    <select id="mode">
+                        <option value="all">All hands</option>
+                        <option value="hard">Hard totals</option>
+                        <option value="soft">Soft hands</option>
+                        <option value="pairs">Pairs</option>
+                    </select>
+                </label></div>
+            <div class="handrow">
+                <div class="group"><small>Your hand</small>
+                    <div class="cards" id="player"></div>
+                    <div id="total" class="note" style="margin-top:8px"></div>
+                </div>
+                <div class="group"><small>Dealer shows</small>
+                    <div class="cards" id="dealer"></div>
+                </div>
+            </div>
+            <div class="actions">
+                <button class="action hit" data-choice="H">HIT</button>
+                <button class="action stand" data-choice="S">STAND</button>
+                <button class="action double" data-choice="DD">DOUBLE</button>
+                <button class="action split" data-choice="SP">SPLIT</button>
+            </div>
+            <div id="feedback" class="feedback" aria-live="polite">Pick an action to see whether it matches the book.
+            </div>
+            <div class="row" style="margin-top:14px"><span class="note" id="progress">Ready when you are.</span><button
+                    class="btn primary" id="next" disabled>Next hand →</button></div>
+        </section>
+        <section class="panel">
+            <strong>Chart key</strong>
+            <div class="legend" style="margin:10px 0 12px"><span class="pill hit">H = Hit</span><span
+                    class="pill stand">S = Stand</span><span class="pill double">DD = Double</span><span
+                    class="pill split">SP = Split</span></div>
+            <p class="note">This trainer uses the chart you uploaded, including its hard totals, soft hands, pairs, and
+                dealer upcards 2–A. It quizzes the chart's recommendation; it does not simulate card outcomes or
+                calculate bankroll returns. A double or split answer is accepted exactly as printed in the chart.</p>
+        </section>
+    </main>
+    <script>
+        const dealerVals = [2, 3, 4, 5, 6, 7, 8, 9, 10, 'A'];
+        const H = 'H', S = 'S', D = 'DD', P = 'SP';
+        // Each row is ordered by dealer upcard: 2,3,4,5,6,7,8,9,10,A.
+        const chart = {
+            hard: {
+                '8-': [H, H, H, H, H, H, H, H, H, H],
+                '9': [H, D, D, D, D, H, H, H, H, H],
+                '10': [D, D, D, D, D, D, D, D, H, H],
+                '11': [D, D, D, D, D, D, D, D, D, D],
+                '12': [H, H, S, S, S, H, H, H, H, H],
+                '13': [S, S, S, S, S, H, H, H, H, H],
+                '14': [S, S, S, S, S, H, H, H, H, H],
+                '15': [S, S, S, S, S, H, H, H, H, H],
+                '16': [S, S, S, S, S, H, H, H, H, H]
+            },
+            soft: {
+                'A-2': [H, H, D, D, D, H, H, H, H, H],
+                'A-3': [H, H, D, D, D, H, H, H, H, H],
+                'A-4': [H, H, D, D, D, H, H, H, H, H],
+                'A-5': [H, H, D, D, D, H, H, H, H, H],
+                'A-6': [H, H, D, D, D, H, H, H, H, H],
+                'A-7': [S, D, D, D, D, S, S, H, H, H],
+                'A-8': [S, S, S, S, S, S, S, S, S, S],
+                'A-9': [S, S, S, S, S, S, S, S, S, S]
+            },
+            pairs: {
+                '2-2': [H, H, P, P, P, P, H, H, H, H],
+                '3-3': [H, H, P, P, P, P, H, H, H, H],
+                '4-4': [H, H, H, H, H, H, H, H, H, H],
+                '5-5': [D, D, D, D, D, D, D, D, H, H],
+                '6-6': [P, P, P, P, P, H, H, H, H, H],
+                '7-7': [P, P, P, P, P, P, H, H, H, H],
+                '8-8': [P, P, P, P, P, P, P, P, P, P],
+                '9-9': [P, P, P, P, P, S, P, P, S, S],
+                '10-10': [S, S, S, S, S, S, S, S, S, S],
+                'A-A': [P, P, P, P, P, P, P, P, P, P]
+            }
+        };
+        const samples = {
+            hard: {
+                '8-': [[2, 6], [3, 5], [2, 3, 3]],
+                '9': [[2, 7], [3, 6], [4, 5]],
+                '10': [[4, 6], [3, 7], [2, 8]],
+                '11': [[5, 6], [3, 8], [2, 9]],
+                '12': [[10, 2], [7, 5], [4, 8]],
+                '13': [[10, 3], [8, 5], [6, 7]],
+                '14': [[10, 4], [8, 6], [7, 7]],
+                '15': [[10, 5], [9, 6], [7, 8]],
+                '16': [[10, 6], [9, 7], [8, 8]]
+            },
+            soft: {
+                'A-2': [['A', 2]], 'A-3': [['A', 3]], 'A-4': [['A', 4]], 'A-5': [['A', 5]],
+                'A-6': [['A', 6]], 'A-7': [['A', 7]], 'A-8': [['A', 8]], 'A-9': [['A', 9]]
+            },
+            pairs: {
+                '2-2': [[2, 2]], '3-3': [[3, 3]], '4-4': [[4, 4]], '5-5': [[5, 5]],
+                '6-6': [[6, 6]], '7-7': [[7, 7]], '8-8': [[8, 8]], '9-9': [[9, 9]],
+                '10-10': [[10, 'K']], 'A-A': [['A', 'A']]
+            }
+        };
+        let current = null, asked = 0, correct = 0, streak = 0, answered = false;
+        const $ = id => document.getElementById(id);
+        function pick(a) {return a[Math.floor(Math.random() * a.length)]}
+        function face(v) {return v === 'A' ? 'A' : v === 'K' ? 'K' : String(v)}
+        function card(v, extra = '') {let red = ['♥', '♦'].includes(extra); return `<div class="card ${red ? 'red' : ''}">${face(v)}${extra}</div>`}
+        function getQuestion() {
+            const types = $('mode').value === 'all' ? ['hard', 'soft', 'pairs'] : [$('mode').value];
+            const type = pick(types), key = pick(Object.keys(chart[type]));
+            const dealerIndex = Math.floor(Math.random() * 10);
+            const hand = pick(samples[type][key]);
+            const up = dealerVals[dealerIndex];
+            return {type, key, hand, up, answer: chart[type][key][dealerIndex]};
+        }
+        function totalText(q) {
+            if (q.type === 'pairs') return 'Pair';
+            if (q.type === 'soft') return 'Soft total';
+            let sum = q.hand.reduce((a, v) => a + (v === 'A' ? 11 : v === 'K' ? 10 : v), 0);
+            return 'Hard total: ' + sum;
+        }
+        function render() {
+            current = getQuestion(); answered = false;
+            $('kind').textContent = ({hard: 'Hard total', soft: 'Soft hand', pairs: 'Pair'})[current.type] + ' · ' + current.key;
+            $('player').innerHTML = current.hand.map((v, i) => card(v, ['♠', '♥'][i % 2])).join('');
+            $('dealer').innerHTML = card(current.up, '♣');
+            $('total').textContent = totalText(current);
+            $('feedback').className = 'feedback'; $('feedback').textContent = 'Pick an action to see whether it matches the book.';
+            $('progress').textContent = 'Choose HIT, STAND, DOUBLE, or SPLIT.';
+            $('next').disabled = true;
+            document.querySelectorAll('[data-choice]').forEach(b => b.disabled = false);
+        }
+        function actionName(a) {return ({H: 'HIT', S: 'STAND', DD: 'DOUBLE', SP: 'SPLIT'})[a]}
+        function choose(value) {
+            if (answered) return; answered = true; asked++;
+            const good = value === current.answer; if (good) {correct++; streak++} else streak = 0;
+            $('asked').textContent = asked; $('correct').textContent = correct; $('percent').textContent = Math.round(correct / asked * 100) + '%'; $('streak').textContent = streak;
+            $('feedback').className = 'feedback ' + (good ? 'good' : 'bad');
+            $('feedback').innerHTML = good ? `✓ Correct — the book says <b>${actionName(current.answer)}</b>.` : `✗ Not quite. You chose <b>${actionName(value)}</b>; the book says <b>${actionName(current.answer)}</b>.`;
+            $('progress').textContent = `${current.key} vs dealer ${current.up} · ${good ? 'Correct' : 'Incorrect'}`;
+            $('next').disabled = false; document.querySelectorAll('[data-choice]').forEach(b => b.disabled = true);
+        }
+        document.querySelectorAll('[data-choice]').forEach(b => b.addEventListener('click', () => choose(b.dataset.choice)));
+        $('next').addEventListener('click', render);
+        $('reset').addEventListener('click', () => {asked = 0; correct = 0; streak = 0; $('asked').textContent = '0'; $('correct').textContent = '0'; $('percent').textContent = '—'; $('streak').textContent = '0'; render()});
+        $('mode').addEventListener('change', render);
+        render();
+    </script>
+</body>
+
+</html>

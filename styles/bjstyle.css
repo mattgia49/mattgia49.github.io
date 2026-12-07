@@ -1,0 +1,292 @@
+:root {
+    color-scheme: dark;
+    --bg: #101522;
+    --panel: #1b2435;
+    --muted: #aab5c8;
+    --line: #344158;
+    --green: #55ad45;
+    --red: #e14c43;
+    --purple: #a77db5;
+    --yellow: #e7d83e
+}
+
+* {
+    box-sizing: border-box
+}
+
+body {
+    margin: 0;
+    background: radial-gradient(ellipse at top, #202d46, #101522 65%);
+    color: #f5f7fb;
+    font: 16px/1.45 system-ui, -apple-system, Segoe UI, sans-serif;
+    min-height: 100vh;
+    padding: 24px
+}
+
+main {
+    max-width: 760px;
+    margin: 0 auto
+}
+
+.top {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap
+}
+
+h1 {
+    font-size: clamp(25px, 5vw, 36px);
+    margin: 0
+}
+
+.sub {
+    color: var(--muted);
+    margin: 6px 0 20px
+}
+
+.panel {
+    background: rgba(27, 36, 53, .96);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 20px;
+    margin: 14px 0;
+    box-shadow: 0 12px 35px #0003
+}
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 9px
+}
+
+.stat {
+    background: #111a29;
+    border-radius: 12px;
+    padding: 12px;
+    text-align: center
+}
+
+.stat b {
+    display: block;
+    font-size: 25px
+}
+
+.stat span {
+    color: var(--muted);
+    font-size: 12px
+}
+
+.handrow {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 22px;
+    flex-wrap: wrap;
+    padding: 18px 0
+}
+
+.group {
+    text-align: center
+}
+
+.group small {
+    display: block;
+    color: var(--muted);
+    margin-bottom: 10px;
+    text-transform: uppercase;
+    letter-spacing: .1em;
+    font-size: 11px
+}
+
+.cards {
+    display: flex;
+    gap: 8px;
+    justify-content: center
+}
+
+.card {
+    width: 66px;
+    height: 94px;
+    border-radius: 10px;
+    background: #fbfbf8;
+    color: #171b25;
+    display: grid;
+    place-items: center;
+    font-size: 29px;
+    font-weight: 750;
+    box-shadow: 0 4px 12px #0005;
+    border: 2px solid #ddd
+}
+
+.card.red {
+    color: #cf3434
+}
+
+.card.up {
+    width: 66px
+}
+
+.actions {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px
+}
+
+.action {
+    border: 0;
+    border-radius: 12px;
+    padding: 15px 8px;
+    font-size: 17px;
+    font-weight: 800;
+    color: #101522;
+    cursor: pointer;
+    transition: transform .12s, filter .12s
+}
+
+.action:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.08)
+}
+
+.action:disabled {
+    opacity: .45;
+    cursor: default;
+    transform: none
+}
+
+.hit {
+    background: var(--green)
+}
+
+.stand {
+    background: var(--red);
+    color: white
+}
+
+.double {
+    background: var(--purple)
+}
+
+.split {
+    background: var(--yellow)
+}
+
+.feedback {
+    min-height: 58px;
+    padding: 13px;
+    border-radius: 12px;
+    background: #111a29;
+    color: var(--muted);
+    margin-top: 14px
+}
+
+.feedback.good {
+    border: 1px solid #438d50;
+    color: #b9efc0
+}
+
+.feedback.bad {
+    border: 1px solid #b44b4b;
+    color: #ffc2bd
+}
+
+.row {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap
+}
+
+.btn {
+    background: #34445f;
+    color: #fff;
+    border: 1px solid #52627e;
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-weight: 650;
+    cursor: pointer
+}
+
+.btn.primary {
+    background: #4779c7;
+    border-color: #4779c7
+}
+
+select {
+    background: #111a29;
+    color: white;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    padding: 9px
+}
+
+.legend {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    color: var(--muted);
+    font-size: 12px
+}
+
+.pill {
+    padding: 5px 9px;
+    border-radius: 7px;
+    color: #101522;
+    font-weight: 800
+}
+
+.pill.hit {
+    background: var(--green)
+}
+
+.pill.stand {
+    background: var(--red);
+    color: white
+}
+
+.pill.double {
+    background: var(--purple)
+}
+
+.pill.split {
+    background: var(--yellow)
+}
+
+.note {
+    font-size: 13px;
+    color: var(--muted)
+}
+
+.hidden {
+    display: none
+}
+
+@media(max-width:520px) {
+    body {
+        padding: 14px
+    }
+
+    .panel {
+        padding: 15px
+    }
+
+    .stats {
+        grid-template-columns: repeat(2, 1fr)
+    }
+
+    .actions {
+        grid-template-columns: repeat(2, 1fr)
+    }
+
+    .card {
+        width: 58px;
+        height: 82px
+    }
+
+    .handrow {
+        gap: 14px
+    }
+}
