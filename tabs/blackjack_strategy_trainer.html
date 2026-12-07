@@ -23,8 +23,8 @@
         <div class="top">
             <h1>Blackjack Strategy Trainer</h1><button class="btn" id="reset">Reset score</button>
         </div>
-        <p class="sub">Practice the exact decisions shown on your strategy chart. Choose what you would do before
-            revealing the answer.</p>
+        <p class="sub">Practice the exact decisions shown on your strategy chart. Choose how you would play each hand,
+            then see your score when you finish the number of questions you selected.</p>
         <section class="panel">
             <div class="stats">
                 <div class="stat"><b id="asked">0</b><span>Hands answered</span></div>
@@ -34,6 +34,13 @@
             </div>
         </section>
         <section class="panel">
+            <div class="row" style="margin-bottom:16px">
+                <label class="note">Questions per quiz:
+                    <input id="questionCount" type="number" min="1" max="500" value="20"
+                        style="width:90px;margin-left:6px;padding:8px;border-radius:8px;border:1px solid #52627e;background:#111a29;color:inherit">
+                </label>
+                <button class="btn primary" id="startQuiz">Start new quiz</button>
+            </div>
             <div class="row"><strong id="kind">Your hand</strong><label class="note">Question type:
                     <select id="mode">
                         <option value="all">All hands</option>
@@ -61,6 +68,11 @@
             </div>
             <div class="row" style="margin-top:14px"><span class="note" id="progress">Ready when you are.</span><button
                     class="btn primary" id="next" disabled>Next hand →</button></div>
+        </section>
+        <section class="panel" id="resultsPanel" hidden>
+            <h2 style="margin-top:0">Quiz complete!</h2>
+            <p id="resultSummary" class="note"></p>
+            <button class="btn primary" id="restartQuiz">Try another quiz</button>
         </section>
         <section class="panel">
             <strong>Chart key</strong>
@@ -134,6 +146,7 @@
             }
         };
         let current = null, asked = 0, correct = 0, streak = 0, answered = false;
+        let quizLength = 20, quizFinished = false;
         const $ = id => document.getElementById(id);
         function pick(a) {return a[Math.floor(Math.random() * a.length)]}
         function face(v) {return v === 'A' ? 'A' : v === 'K' ? 'K' : String(v)}
@@ -161,6 +174,8 @@
             $('feedback').className = 'feedback'; $('feedback').textContent = 'Pick an action to see whether it matches the book.';
             $('progress').textContent = 'Choose HIT, STAND, DOUBLE, or SPLIT.';
             $('next').disabled = true;
+            $('next').textContent = 'Next hand →';
+            $('resultsPanel').hidden = true;
             document.querySelectorAll('[data-choice]').forEach(b => b.disabled = false);
         }
         function actionName(a) {return ({H: 'HIT', S: 'STAND', DD: 'DOUBLE', SP: 'SPLIT'})[a]}
@@ -170,14 +185,45 @@
             $('asked').textContent = asked; $('correct').textContent = correct; $('percent').textContent = Math.round(correct / asked * 100) + '%'; $('streak').textContent = streak;
             $('feedback').className = 'feedback ' + (good ? 'good' : 'bad');
             $('feedback').innerHTML = good ? `✓ Correct — the book says <b>${actionName(current.answer)}</b>.` : `✗ Not quite. You chose <b>${actionName(value)}</b>; the book says <b>${actionName(current.answer)}</b>.`;
-            $('progress').textContent = `${current.key} vs dealer ${current.up} · ${good ? 'Correct' : 'Incorrect'}`;
-            $('next').disabled = false; document.querySelectorAll('[data-choice]').forEach(b => b.disabled = true);
+            $('progress').textContent = `Question ${asked} of ${quizLength} · ${current.key} vs dealer ${current.up} · ${good ? 'Correct' : 'Incorrect'}`;
+            document.querySelectorAll('[data-choice]').forEach(b => b.disabled = true);
+
+            if (asked >= quizLength) {
+                finishQuiz();
+            } else {
+                $('next').disabled = false;
+            }
+        }
+        function finishQuiz() {
+            quizFinished = true;
+            const pct = Math.round(correct / asked * 100);
+            $('next').disabled = true;
+            $('next').textContent = 'Quiz complete';
+            $('resultsPanel').hidden = false;
+            $('resultSummary').textContent =
+                `You got ${correct} out of ${asked} questions correct (${pct}%). ` +
+                (pct >= 90 ? 'Excellent work!' : pct >= 75 ? 'Good job — keep practicing!' : 'Keep practicing and try again!');
+            $('progress').textContent = `Finished ${asked} of ${quizLength} questions.`;
+        }
+        function startQuiz() {
+            const requested = Number.parseInt($('questionCount').value, 10);
+            quizLength = Number.isFinite(requested) ? Math.min(500, Math.max(1, requested)) : 20;
+            $('questionCount').value = quizLength;
+            asked = 0; correct = 0; streak = 0; quizFinished = false;
+            $('asked').textContent = '0';
+            $('correct').textContent = '0';
+            $('percent').textContent = '—';
+            $('streak').textContent = '0';
+            render();
+            $('progress').textContent = `Question 1 of ${quizLength} · Choose your action.`;
         }
         document.querySelectorAll('[data-choice]').forEach(b => b.addEventListener('click', () => choose(b.dataset.choice)));
-        $('next').addEventListener('click', render);
-        $('reset').addEventListener('click', () => {asked = 0; correct = 0; streak = 0; $('asked').textContent = '0'; $('correct').textContent = '0'; $('percent').textContent = '—'; $('streak').textContent = '0'; render()});
-        $('mode').addEventListener('change', render);
-        render();
+        $('next').addEventListener('click', () => { if (!quizFinished && answered && asked < quizLength) render(); });
+        $('startQuiz').addEventListener('click', startQuiz);
+        $('restartQuiz').addEventListener('click', startQuiz);
+        $('reset').addEventListener('click', startQuiz);
+        $('mode').addEventListener('change', () => { if (!quizFinished) render(); });
+        startQuiz();
     </script>
 </body>
 
